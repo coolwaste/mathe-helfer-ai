@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1a1f2e" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f5f7ff" media="(prefers-color-scheme: light)" />
+  <meta name="description" content="Mathe Helfer AI – Verstehe deine Aufgaben Schritt für Schritt" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Mathe Helfer AI" />
+  <title>Mathe Helfer AI</title>
+
+  <!-- Manifest & PWA -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+
+  <!-- FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <style>
+    /* ============================================================
+       CSS VARIABLES – light & dark mode
+    ============================================================ */
+    :root {
+      --bg:          #f5f7ff;
+      --bg2:         #eceffe;
+      --bg3:         #ffffff;
+      --surface:     #ffffff;
+      --surface2:    #f0f2fc;
+      --border:      #dde1f5;
+      --accent:      #4a6cf7;
+      --accent2:     #7c3aed;
+      --accent-soft: #e8ecff;
+      --text:        #1a1d2e;
+      --text2:       #4a4e69;
+      --text3:       #8890b5;
+      --success:     #10b981;
+      --danger:      #ef4444;
+      --warning:     #f59e0b;
+      --coffee:      #f5c842;
+      --shadow:      0 4px 24px rgba(74,108,247,.10);
+      --shadow-lg:   0 12px 40px rgba(74,108,247,.16);
+      --radius:      18px;
+      --radius-sm:   10px;
+      --font-head:   'Syne', sans-serif;
+      --font-body:   'DM Sans', sans-serif;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:          #0f1117;
+        --bg2:         #151923;
+        --bg3:         #1a1f2e;
+        --surface:     #1e2436;
+        --surface2:    #252c3d;
+        --border:      #2e3550;
+        --accent:      #6b8cff;
+        --accent2:     #9d6fff;
+        --accent-soft: #1e2a4a;
+        --text:        #e8eaf6;
+        --text2:       #9aa3c8;
+        --text3:       #5a6380;
+        --shadow:      0 4px 24px rgba(0,0,0,.4);
+        --shadow-lg:   0 12px 40px rgba(0,0,0,.6);
+        color-scheme: dark;
+      }
+    }
+
+    /* ============================================================
+       RESET & BASE
+    ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* ============================================================
+       ANIMATED BACKGROUND MESH
+    ============================================================ */
+    .bg-mesh {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .bg-mesh::before,
+    .bg-mesh::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: .35;
+      animation: float 12s ease-in-out infinite alternate;
+    }
+    .bg-mesh::before {
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, var(--accent), transparent 70%);
+      top: -200px; left: -150px;
+    }
+    .bg-mesh::after {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, var(--accent2), transparent 70%);
+      bottom: -150px; right: -120px;
+      animation-delay: -6s;
+    }
+    @keyframes float {
+      from { transform: translate(0,0) scale(1); }
+      to   { transform: translate(40px,30px) scale(1.08); }
+    }
+
+    /* ============================================================
+       LAYOUT WRAPPER
+    ============================================================ */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      max-width: 700px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* ============================================================
+       HEADER
+    ============================================================ */
+    header {
+      text-align: center;
+      padding: 12px 0 4px;
+    }
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 8px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .logo-badge i {
+      font-size: 1.1rem;
+      color: var(--accent);
+    }
+    .logo-badge span {
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: .85rem;
+      letter-spacing: .04em;
+      color: var(--text2);
+    }
+    h1 {
+      font-family: var(--font-head);
+      font-size: clamp(2rem, 6vw, 2.8rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -.02em;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 12px;
+    }
+    .subtitle {
+      font-size: 1.05rem;
+      color: var(--text2);
+      font-weight: 300;
+      line-height: 1.5;
+    }
+
+    /* ============================================================
+       ONBOARDING BANNER
+    ============================================================ */
+    .onboarding {
+      background: var(--accent-soft);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 16px 20px;
+      font-size: .9rem;
+      color: var(--text2);
+      line-height: 1.6;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .onboarding i { color: var(--accent); margin-top: 2px; flex-shrink: 0; }
+
+    /* ============================================================
+       PRIVACY NOTICE
+    ============================================================ */
+    .privacy-notice {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      font-size: .82rem;
+      color: var(--text3);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .privacy-notice i { color: var(--success); font-size: 1rem; flex-shrink: 0; }
+
+    /* ============================================================
+       UPLOAD CARD
+    ============================================================ */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-family: var(--font-head);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title i { color: var(--accent); }
+
+    /* Drop zone */
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-sm);
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .drop-icon {
+      font-size: 2.8rem;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .drop-text { font-size: .9rem; color: var(--text2); line-height: 1.6; }
+    .drop-text strong { color: var(--accent); }
+
+    /* Action buttons row */
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      flex: 1;
+      min-width: 130px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 20px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-body);
+      font-size: .92rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: transform .15s, box-shadow .15s, opacity .15s;
+      text-decoration: none;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(74,108,247,.35);
+    }
+    .btn-primary:hover { box-shadow: 0 6px 22px rgba(74,108,247,.50); transform: translateY(-1px); }
+    .btn-primary:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* Preview image */
+    #preview-section { display: none; margin-top: 20px; }
+    #preview-section.visible { display: block; }
+    #preview-img {
+      width: 100%;
+      max-height: 280px;
+      object-fit: contain;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg2);
+    }
+    .preview-meta {
+      margin-top: 10px;
+      font-size: .82rem;
+      color: var(--text3);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ============================================================
+       CONSENT CHECKBOX
+    ============================================================ */
+    .consent-block {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      margin-top: 20px;
+    }
+    .consent-label {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      cursor: pointer;
+    }
+    .consent-label input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+      margin-top: 1px;
+      cursor: pointer;
+    }
+    .consent-text {
+      font-size: .88rem;
+      color: var(--text2);
+      line-height: 1.6;
+    }
+    .consent-text strong { color: var(--text); }
+
+    /* ============================================================
+       ANALYSE BUTTON
+    ============================================================ */
+    .analyse-wrap { display: flex; flex-direction: column; gap: 10px; }
+    #btn-analyse {
+      width: 100%;
+      padding: 16px;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: .01em;
+      border-radius: var(--radius-sm);
+    }
+
+    /* ============================================================
+       LOADER
+    ============================================================ */
+    #loader { display: none; text-align: center; padding: 32px 0; }
+    #loader.visible { display: block; }
+    .spinner {
+      width: 56px; height: 56px;
+      border: 4px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader-text { font-size: .9rem; color: var(--text2); animation: pulse 1.5s ease infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+    /* ============================================================
+       ERROR / ALERT MESSAGES
+    ============================================================ */
+    .alert {
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
+      font-size: .9rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: slideIn .25s ease;
+    }
+    .alert-danger { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+    .alert-warning { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    @media (prefers-color-scheme: dark) {
+      .alert-danger { background: #2a1515; border-color: #6b2020; color: #f87171; }
+      .alert-warning { background: #2a2010; border-color: #6b4a10; color: #fbbf24; }
+    }
+    @keyframes slideIn { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:none} }
+
+    /* ============================================================
+       RESULT CARDS
+    ============================================================ */
+    #result-section { display: none; }
+    #result-section.visible { display: flex; flex-direction: column; gap: 16px; animation: fadeUp .4s ease; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:none} }
+
+    .result-header {
+      font-family: var(--font-head);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .result-header i { color: var(--accent); }
+
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      animation: fadeUp .35s ease both;
+    }
+    .result-card:nth-child(2) { animation-delay: .05s; }
+    .result-card:nth-child(3) { animation-delay: .10s; }
+    .result-card:nth-child(4) { animation-delay: .15s; }
+    .result-card:nth-child(5) { animation-delay: .20s; }
+    .result-card:nth-child(6) { animation-delay: .25s; }
+
+    .rc-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .rc-icon {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+    .rc-icon-1 { background: #ede9fe; color: #7c3aed; }
+    .rc-icon-2 { background: #dbeafe; color: #2563eb; }
+    .rc-icon-3 { background: #dcfce7; color: #16a34a; }
+    .rc-icon-4 { background: #fef9c3; color: #ca8a04; }
+    .rc-icon-5 { background: #ffe4e6; color: #e11d48; }
+    @media (prefers-color-scheme: dark) {
+      .rc-icon-1 { background: #2d1f4a; color: #c084fc; }
+      .rc-icon-2 { background: #1e2f5a; color: #60a5fa; }
+      .rc-icon-3 { background: #1a3828; color: #4ade80; }
+      .rc-icon-4 { background: #3a2d10; color: #fbbf24; }
+      .rc-icon-5 { background: #3a1520; color: #fb7185; }
+    }
+    .rc-label {
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: .9rem;
+      color: var(--text);
+    }
+    .rc-num {
+      margin-left: auto;
+      font-size: .75rem;
+      color: var(--text3);
+      font-weight: 600;
+      letter-spacing: .06em;
+      background: var(--surface2);
+      padding: 3px 8px;
+      border-radius: 100px;
+    }
+    .rc-body {
+      padding: 18px 20px;
+      font-size: .92rem;
+      color: var(--text2);
+      line-height: 1.7;
+    }
+    .rc-body p { margin-bottom: 8px; }
+    .rc-body p:last-child { margin-bottom: 0; }
+    .step-item {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+      align-items: flex-start;
+    }
+    .step-num {
+      width: 26px; height: 26px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .78rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .step-text { padding-top: 3px; }
+    .denkfrage-box {
+      background: linear-gradient(135deg, var(--accent-soft), var(--bg2));
+      border: 1px dashed var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      font-style: italic;
+      color: var(--text);
+    }
+
+    /* ============================================================
+       INSTALL BUTTON
+    ============================================================ */
+    #install-banner {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      align-items: center;
+      gap: 14px;
+      box-shadow: var(--shadow);
+      animation: slideIn .3s ease;
+    }
+    #install-banner.visible { display: flex; }
+    .install-icon { font-size: 1.5rem; color: var(--accent); }
+    .install-text { flex: 1; }
+    .install-text strong { display: block; font-family: var(--font-head); font-size: .95rem; margin-bottom: 2px; }
+    .install-text small { font-size: .8rem; color: var(--text3); }
+    #btn-install {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-size: .88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .2s;
+      white-space: nowrap;
+    }
+    #btn-install:hover { opacity: .88; }
+
+    /* ============================================================
+       BUY ME A COFFEE
+    ============================================================ */
+    .coffee-wrap { text-align: center; }
+    .btn-coffee {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--coffee);
+      color: #1a1000;
+      padding: 12px 26px;
+      border-radius: 100px;
+      font-weight: 700;
+      font-size: .92rem;
+      text-decoration: none;
+      box-shadow: 0 4px 16px rgba(245,200,66,.35);
+      transition: transform .15s, box-shadow .15s;
+    }
+    .btn-coffee:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245,200,66,.5); }
+
+    /* ============================================================
+       FOOTER
+    ============================================================ */
+    footer {
+      position: relative;
+      z-index: 1;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 28px 20px 20px;
+      text-align: center;
+    }
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      margin-bottom: 16px;
+    }
+    .footer-links a {
+      color: var(--text2);
+      text-decoration: none;
+      font-size: .9rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: color .15s;
+    }
+    .footer-links a:hover { color: var(--accent); }
+    .footer-links a i { font-size: .85rem; }
+    .footer-copy { font-size: .8rem; color: var(--text3); }
+
+    /* ============================================================
+       MODALS
+    ============================================================ */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.55);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      backdrop-filter: blur(4px);
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 560px;
+      width: 100%;
+      max-height: 85dvh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      animation: modalIn .25s ease;
+    }
+    @keyframes modalIn { from{opacity:0;transform:scale(.96)} to{opacity:1;transform:none} }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 24px 18px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--surface);
+      z-index: 1;
+    }
+    .modal-header h2 {
+      font-family: var(--font-head);
+      font-size: 1.15rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .modal-header h2 i { color: var(--accent); }
+    .modal-close {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text2);
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .15s, color .15s;
+    }
+    .modal-close:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .modal-body {
+      padding: 24px;
+      font-size: .9rem;
+      color: var(--text2);
+      line-height: 1.8;
+    }
+    .modal-body h3 {
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+      margin: 20px 0 8px;
+    }
+    .modal-body h3:first-child { margin-top: 0; }
+    .modal-body p { margin-bottom: 10px; }
+    .modal-body ul { padding-left: 20px; margin-bottom: 10px; }
+    .modal-body ul li { margin-bottom: 6px; }
+    .modal-body a { color: var(--accent); }
+
+    /* ============================================================
+       UTILITY
+    ============================================================ */
+    .hidden { display: none !important; }
+    #error-msg, #error-consent { margin-top: 12px; }
+  </style>
+</head>
+<body>
+
+<!-- Animated background -->
+<div class="bg-mesh" aria-hidden="true"></div>
+
+<!-- ============================================================
+     MAIN CONTENT
+============================================================ -->
+<main class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-badge">
+      <i class="fas fa-calculator"></i>
+      <span>Bayern · Mathe Helfer AI</span>
+    </div>
+    <h1>Mathe Helfer AI</h1>
+    <p class="subtitle">Verstehe deine Aufgaben Schritt für Schritt</p>
+  </header>
+
+  <!-- INSTALL BANNER (shown when PWA install is available) -->
+  <div id="install-banner" role="complementary" aria-label="App installieren">
+    <div class="install-icon"><i class="fas fa-mobile-alt"></i></div>
+    <div class="install-text">
+      <strong>App installieren</strong>
+      <small>Offline verfügbar & schneller Zugriff</small>
+    </div>
+    <button id="btn-install" aria-label="App installieren">
+      <i class="fas fa-download"></i> Installieren
+    </button>
+  </div>
+
+  <!-- ONBOARDING -->
+  <div class="onboarding" role="note">
+    <i class="fas fa-lightbulb"></i>
+    <span>Diese App hilft dir, Mathematik zu verstehen – nicht nur Lösungen zu bekommen. Du erhältst eine Schritt-für-Schritt-Erklärung, damit du das Konzept wirklich verstehst.</span>
+  </div>
+
+  <!-- PRIVACY NOTICE -->
+  <div class="privacy-notice" role="note">
+    <i class="fas fa-shield-halved"></i>
+    <span>Alle Bilder werden nicht gespeichert und nur temporär verarbeitet.</span>
+  </div>
+
+  <!-- UPLOAD CARD -->
+  <div class="card" role="region" aria-label="Bild hochladen">
+    <p class="card-title"><i class="fas fa-image"></i> Aufgabe fotografieren oder hochladen</p>
+
+    <!-- Drop zone -->
+    <div class="drop-zone" id="drop-zone" role="button" tabindex="0" aria-label="Bild auswählen">
+      <input type="file" id="file-input" accept="image/*" capture="environment" aria-label="Datei auswählen" />
+      <div class="drop-icon"><i class="fas fa-cloud-arrow-up"></i></div>
+      <div class="drop-text">
+        <strong>Foto aufnehmen oder Bild hochladen</strong><br />
+        JPG, PNG, WEBP – max. 10 MB
+      </div>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="btn-row">
+      <button class="btn btn-outline" onclick="document.getElementById('file-input').setAttribute('capture','environment'); document.getElementById('file-input').click();" aria-label="Foto aufnehmen">
+        <i class="fas fa-camera"></i> Foto aufnehmen
+      </button>
+      <button class="btn btn-outline" onclick="document.getElementById('file-input').removeAttribute('capture'); document.getElementById('file-input').click();" aria-label="Bild hochladen">
+        <i class="fas fa-folder-open"></i> Bild hochladen
+      </button>
+    </div>
+
+    <!-- Image preview -->
+    <div id="preview-section" aria-live="polite">
+      <img id="preview-img" src="" alt="Vorschau der hochgeladenen Aufgabe" />
+      <div class="preview-meta"><i class="fas fa-check-circle" style="color:var(--success)"></i> <span id="preview-name"></span></div>
+    </div>
+
+    <!-- Consent checkbox -->
+    <div class="consent-block" id="consent-block">
+      <label class="consent-label">
+        <input type="checkbox" id="consent-check" aria-required="true" />
+        <span class="consent-text">
+          <strong>Datenschutzerklärung:</strong> Ich bestätige, dass ich <strong>keine personenbezogenen Daten oder Gesichter</strong> hochlade. Mir ist bekannt, dass das Bild ausschließlich zur mathematischen Analyse verwendet und danach nicht gespeichert wird.
+        </span>
+      </label>
+    </div>
+
+    <!-- Error messages -->
+    <div id="error-consent" class="alert alert-warning hidden" role="alert">
+      <i class="fas fa-triangle-exclamation"></i>
+      Bitte bestätige die Datenschutzerklärung.
+    </div>
+    <div id="error-msg" class="alert alert-danger hidden" role="alert">
+      <i class="fas fa-circle-xmark"></i>
+      <span id="error-text">Nur mathematische Aufgaben sind erlaubt.</span>
+    </div>
+  </div>
+
+  <!-- ANALYSE BUTTON -->
+  <div class="analyse-wrap">
+    <button class="btn btn-primary" id="btn-analyse" disabled aria-label="Aufgabe analysieren">
+      <i class="fas fa-magnifying-glass"></i> Analysieren
+    </button>
+  </div>
+
+  <!-- LOADER -->
+  <div id="loader" role="status" aria-live="polite">
+    <div class="spinner" aria-hidden="true"></div>
+    <p class="loader-text">Aufgabe wird analysiert…</p>
+  </div>
+
+  <!-- RESULT SECTION -->
+  <section id="result-section" aria-live="polite" aria-label="Analyseergebnis">
+    <div class="result-header"><i class="fas fa-star"></i> Deine Schritt-für-Schritt-Erklärung</div>
+
+    <!-- Card 1: Was wird gefragt? -->
+    <div class="result-card">
+      <div class="rc-head">
+        <div class="rc-icon rc-icon-1"><i class="fas fa-circle-question"></i></div>
+        <div class="rc-label">Was wird gefragt?</div>
+        <span class="rc-num">01</span>
+      </div>
+      <div class="rc-body" id="rc-1"></div>
+    </div>
+
+    <!-- Card 2: Konzept -->
+    <div class="result-card">
+      <div class="rc-head">
+        <div class="rc-icon rc-icon-2"><i class="fas fa-book-open"></i></div>
+        <div class="rc-label">Konzept</div>
+        <span class="rc-num">02</span>
+      </div>
+      <div class="rc-body" id="rc-2"></div>
+    </div>
+
+    <!-- Card 3: Schritt für Schritt -->
+    <div class="result-card">
+      <div class="rc-head">
+        <div class="rc-icon rc-icon-3"><i class="fas fa-list-ol"></i></div>
+        <div class="rc-label">Schritt für Schritt</div>
+        <span class="rc-num">03</span>
+      </div>
+      <div class="rc-body" id="rc-3"></div>
+    </div>
+
+    <!-- Card 4: Beispiel -->
+    <div class="result-card">
+      <div class="rc-head">
+        <div class="rc-icon rc-icon-4"><i class="fas fa-flask"></i></div>
+        <div class="rc-label">Beispiel</div>
+        <span class="rc-num">04</span>
+      </div>
+      <div class="rc-body" id="rc-4"></div>
+    </div>
+
+    <!-- Card 5: Denkfrage -->
+    <div class="result-card">
+      <div class="rc-head">
+        <div class="rc-icon rc-icon-5"><i class="fas fa-brain"></i></div>
+        <div class="rc-label">Denkfrage</div>
+        <span class="rc-num">05</span>
+      </div>
+      <div class="rc-body" id="rc-5">
+        <div class="denkfrage-box" id="rc-5-text"></div>
+      </div>
+    </div>
+
+    <!-- Reset button -->
+    <button class="btn btn-outline" id="btn-reset" onclick="resetAll()" style="width:100%">
+      <i class="fas fa-rotate-left"></i> Neue Aufgabe analysieren
+    </button>
+  </section>
+
+  <!-- BUY ME A COFFEE -->
+  <div class="coffee-wrap">
+    <a href="https://buymeacoffee.com/josesucre" target="_blank" rel="noopener noreferrer" class="btn-coffee" aria-label="Buy me a coffee – Unterstütze dieses Projekt">
+      ☕ Buy me a coffee
+    </a>
+  </div>
+
+</main>
+
+<!-- ============================================================
+     FOOTER
+============================================================ -->
+<footer>
+  <nav class="footer-links" aria-label="Rechtliche Links">
+    <a href="#" onclick="openModal('modal-impressum'); return false;"><i class="fas fa-building"></i> Impressum</a>
+    <a href="#" onclick="openModal('modal-datenschutz'); return false;"><i class="fas fa-shield-halved"></i> Datenschutz</a>
+    <a href="#" onclick="openModal('modal-agb'); return false;"><i class="fas fa-file-contract"></i> AGB</a>
+    <a href="#" onclick="openModal('modal-disclaimer'); return false;"><i class="fas fa-triangle-exclamation"></i> Disclaimer</a>
+  </nav>
+  <p class="footer-copy">© 2026 Mathe Helfer AI – Alle Rechte vorbehalten</p>
+</footer>
+
+<!-- ============================================================
+     MODALS
+============================================================ -->
+
+<!-- IMPRESSUM -->
+<div class="modal-overlay" id="modal-impressum" role="dialog" aria-modal="true" aria-labelledby="imp-title">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="imp-title"><i class="fas fa-building"></i> Impressum</h2>
+      <button class="modal-close" onclick="closeModal('modal-impressum')" aria-label="Schließen"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <h3>Angaben gemäß § 5 TMG</h3>
+      <p><strong>Name:</strong> Max Mustermann<br />
+      <strong>Adresse:</strong> Musterstraße 1, 93133 Burglengenfeld, Bayern, Deutschland<br />
+      <strong>E-Mail:</strong> <a href="/cdn-cgi/l/email-protection#d7bcb8b9a3b6bca397bab6a3bfb2fabfb2bbb1b2a5fab6bef9b3b2"><span class="__cf_email__" data-cfemail="690206071d08021d2904081d010c44010c050f0c1b440800470d0c">[email&#160;protected]</span></a></p>
+      <h3>Verantwortlich für den Inhalt</h3>
+      <p>Max Mustermann, Musterstraße 1, 93133 Burglengenfeld</p>
+      <h3>Haftung für Inhalte</h3>
+      <p>Die Inhalte unserer Seiten wurden mit größter Sorgfalt erstellt. Für die Richtigkeit, Vollständigkeit und Aktualität der Inhalte können wir jedoch keine Gewähr übernehmen.</p>
+      <h3>Streitschlichtung</h3>
+      <p>Die Europäische Kommission stellt eine Plattform zur Online-Streitbeilegung (OS) bereit: <a href="https://ec.europa.eu/consumers/odr" target="_blank" rel="noopener">ec.europa.eu/consumers/odr</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- DATENSCHUTZ -->
+<div class="modal-overlay" id="modal-datenschutz" role="dialog" aria-modal="true" aria-labelledby="dsgvo-title">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="dsgvo-title"><i class="fas fa-shield-halved"></i> Datenschutzerklärung</h2>
+      <button class="modal-close" onclick="closeModal('modal-datenschutz')" aria-label="Schließen"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <h3>1. Allgemeines</h3>
+      <p>Der Schutz deiner persönlichen Daten ist uns sehr wichtig. Diese Datenschutzerklärung klärt dich über Art, Umfang und Zweck der Verarbeitung personenbezogener Daten auf.</p>
+      <h3>2. Verantwortlicher</h3>
+      <p>Max Mustermann, Musterstraße 1, 93133 Burglengenfeld · <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="dcb7b3b2a8bdb7a89cb1bda8b4b9f1b4b9b0bab9aef1bdb5f2b8b9">[email&#160;protected]</a></p>
+      <h3>3. Verarbeitung von Bilddaten</h3>
+      <p><strong>Keine Speicherung:</strong> Hochgeladene Bilder werden ausschließlich zur mathematischen Analyse temporär verarbeitet. Es erfolgt <strong>keine dauerhafte Speicherung</strong> der Bilder.</p>
+      <p>Die Verarbeitung erfolgt ausschließlich auf sicheren Servern und wird unmittelbar nach der Analyse gelöscht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. a DSGVO (Einwilligung).</p>
+      <h3>4. Keine Weitergabe an Dritte</h3>
+      <p>Deine Bilddaten werden nicht an Dritte weitergegeben, verkauft oder für Werbezwecke genutzt.</p>
+      <h3>5. Hosting</h3>
+      <p>Diese App wird über Netlify (San Francisco, CA, USA) gehostet. Beim Abruf der App werden Server-Logs gespeichert, die keine personenbezogenen Daten aus den Bilduploads enthalten.</p>
+      <h3>6. Deine Rechte</h3>
+      <p>Du hast gemäß DSGVO das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung sowie das Recht auf Datenübertragbarkeit. Wende dich dazu an: <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="89e2e6e7fde8e2fdc9e4e8fde1eca4e1ece5efecfba4e8e0a7edec">[email&#160;protected]</a></p>
+      <h3>7. Beschwerderecht</h3>
+      <p>Du hast das Recht, dich bei der zuständigen Datenschutzbehörde (Bayerisches Landesamt für Datenschutzaufsicht, BayLDA) zu beschweren.</p>
+    </div>
+  </div>
+</div>
+
+<!-- AGB -->
+<div class="modal-overlay" id="modal-agb" role="dialog" aria-modal="true" aria-labelledby="agb-title">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="agb-title"><i class="fas fa-file-contract"></i> Allgemeine Geschäftsbedingungen</h2>
+      <button class="modal-close" onclick="closeModal('modal-agb')" aria-label="Schließen"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <h3>§ 1 Geltungsbereich</h3>
+      <p>Diese AGB gelten für die Nutzung der Web-App „Mathe Helfer AI" (nachfolgend „App"). Die App richtet sich an Schülerinnen und Schüler in Bayern.</p>
+      <h3>§ 2 Leistungsbeschreibung</h3>
+      <p>Die App analysiert Fotos von mathematischen Aufgaben und stellt Schritt-für-Schritt-Erklärungen bereit. Die App ersetzt keinen Lehrer und keine professionelle Nachhilfe.</p>
+      <h3>§ 3 Verantwortungsvolle Nutzung</h3>
+      <ul>
+        <li>Die App darf ausschließlich für eigene mathematische Lernzwecke verwendet werden.</li>
+        <li>Das Hochladen von Bildern mit Gesichtern, persönlichen Daten oder anderen als mathematischen Aufgaben ist untersagt.</li>
+        <li>Eine Nutzung für schulische Prüfungen oder Täuschungen ist verboten und liegt in der alleinigen Verantwortung des Nutzers.</li>
+      </ul>
+      <h3>§ 4 Verfügbarkeit</h3>
+      <p>Ein Anspruch auf ständige Verfügbarkeit der App besteht nicht. Wartungsarbeiten können ohne vorherige Ankündigung durchgeführt werden.</p>
+      <h3>§ 5 Haftungsbeschränkung</h3>
+      <p>Für die inhaltliche Richtigkeit der generierten Erklärungen wird keine Haftung übernommen. Nähere Informationen unter Disclaimer.</p>
+      <h3>§ 6 Änderungen</h3>
+      <p>Wir behalten uns vor, diese AGB jederzeit zu ändern. Die aktuelle Version ist stets in der App abrufbar.</p>
+    </div>
+  </div>
+</div>
+
+<!-- DISCLAIMER -->
+<div class="modal-overlay" id="modal-disclaimer" role="dialog" aria-modal="true" aria-labelledby="dis-title">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="dis-title"><i class="fas fa-triangle-exclamation"></i> Disclaimer</h2>
+      <button class="modal-close" onclick="closeModal('modal-disclaimer')" aria-label="Schließen"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <h3>Kein Ersatz für Fachunterricht</h3>
+      <p>Mathe Helfer AI ist ein <strong>ergänzendes Lernwerkzeug</strong> und ersetzt keinen qualifizierten Unterricht, Lehrer oder Nachhilfelehrer.</p>
+      <h3>Keine Gewähr auf Richtigkeit</h3>
+      <p>Die durch künstliche Intelligenz generierten Erklärungen können Fehler enthalten. Wir übernehmen <strong>keine Haftung</strong> für die inhaltliche Korrektheit der bereitgestellten Erklärungen.</p>
+      <p>Überprüfe alle Ergebnisse kritisch und gleiche sie mit deinem Schulbuch oder Lehrer ab.</p>
+      <h3>Nur für Lernzwecke</h3>
+      <p>Die App soll dir helfen, mathematische Konzepte zu <strong>verstehen</strong> – nicht, Hausaufgaben zu kopieren oder bei Prüfungen zu täuschen. Die Verantwortung für die schulische Leistung liegt beim Nutzer.</p>
+      <h3>Keine Prüfungsgarantie</h3>
+      <p>Gute Erklärungen der App garantieren keine Erfolge in Schulprüfungen. Regelmäßiges eigenständiges Üben bleibt unerlässlich.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     JAVASCRIPT
+============================================================ -->
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+  // ============================================================
+  // STATE
+  // ============================================================
+  let imageBase64 = null;
+  let deferredInstallPrompt = null;
+
+  // ============================================================
+  // PWA – Service Worker registration
+  // ============================================================
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js')
+        .then(reg => console.log('[SW] Registered:', reg.scope))
+        .catch(err => console.warn('[SW] Registration failed:', err));
+    });
+  }
+
+  // ============================================================
+  // PWA – Install prompt
+  // ============================================================
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    document.getElementById('install-banner').classList.add('visible');
+  });
+
+  document.getElementById('btn-install').addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    if (outcome === 'accepted') {
+      document.getElementById('install-banner').classList.remove('visible');
+    }
+    deferredInstallPrompt = null;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    document.getElementById('install-banner').classList.remove('visible');
+    deferredInstallPrompt = null;
+  });
+
+  // ============================================================
+  // FILE INPUT – change handler
+  // ============================================================
+  const fileInput = document.getElementById('file-input');
+  fileInput.addEventListener('change', handleFileSelect);
+
+  function handleFileSelect(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // Validate size (10 MB max)
+    if (file.size > 10 * 1024 * 1024) {
+      showError('Die Datei ist zu groß. Maximal 10 MB erlaubt.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      imageBase64 = ev.target.result; // full data URL (data:image/...;base64,...)
+      const img = document.getElementById('preview-img');
+      img.src = imageBase64;
+      document.getElementById('preview-name').textContent = file.name;
+      document.getElementById('preview-section').classList.add('visible');
+      updateAnalyseButton();
+      hideErrors();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ============================================================
+  // DRAG & DROP
+  // ============================================================
+  const dropZone = document.getElementById('drop-zone');
+
+  dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('drag-over');
+  });
+
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) {
+      // Assign to file input for unified handling
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      fileInput.files = dt.files;
+      handleFileSelect({ target: { files: [file] } });
+    }
+  });
+
+  // Keyboard accessibility for drop zone
+  dropZone.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      fileInput.click();
+    }
+  });
+
+  // ============================================================
+  // CONSENT – enable/disable analyse button
+  // ============================================================
+  document.getElementById('consent-check').addEventListener('change', () => {
+    updateAnalyseButton();
+    hideErrors();
+  });
+
+  function updateAnalyseButton() {
+    const hasImage = !!imageBase64;
+    const hasConsent = document.getElementById('consent-check').checked;
+    document.getElementById('btn-analyse').disabled = !(hasImage && hasConsent);
+  }
+
+  // ============================================================
+  // ANALYSE BUTTON
+  // ============================================================
+  document.getElementById('btn-analyse').addEventListener('click', analyseImage);
+
+  async function analyseImage() {
+    hideErrors();
+
+    // Double-check consent
+    if (!document.getElementById('consent-check').checked) {
+      showConsentError();
+      return;
+    }
+
+    if (!imageBase64) {
+      showError('Bitte lade zuerst ein Bild hoch.');
+      return;
+    }
+
+    // Show loader, hide results
+    showLoader(true);
+    document.getElementById('result-section').classList.remove('visible');
+
+    // Extract pure base64 (strip data URL prefix)
+    const base64Data = imageBase64.split(',')[1];
+
+    try {
+      /* ----------------------------------------------------------
+         API CALL → Netlify Function /.netlify/functions/analyze
+         La API key de Claude vive en Netlify como variable de
+         entorno ANTHROPIC_API_KEY. Nunca se expone al frontend.
+      ---------------------------------------------------------- */
+      const response = await fetch('/.netlify/functions/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: base64Data, type: 'math' })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Server returned ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      // Validate that the content is math-related (server-side flag)
+      if (data.isMath === false) {
+        showLoader(false);
+        showError('Nur mathematische Aufgaben sind erlaubt.');
+        return;
+      }
+
+      // Render results
+      renderResults(data);
+
+    } catch (err) {
+      console.error('[Analyse] Error:', err);
+      showLoader(false);
+
+      // Distinguish network errors from API errors
+      if (err.message.includes('Failed to fetch') || err.message.includes('NetworkError')) {
+        showError('Keine Verbindung zum Server. Bitte überprüfe deine Internetverbindung.');
+      } else {
+        showError('Ein Fehler ist aufgetreten. Bitte versuche es erneut.');
+      }
+    }
+  }
+
+  // ============================================================
+  // RENDER RESULTS
+  // ============================================================
+  function renderResults(data) {
+    showLoader(false);
+
+    // Section 1 – Was wird gefragt?
+    document.getElementById('rc-1').innerHTML = sanitizeHTML(data.question || '');
+
+    // Section 2 – Konzept
+    document.getElementById('rc-2').innerHTML = sanitizeHTML(data.concept || '');
+
+    // Section 3 – Schritt für Schritt (array of steps)
+    const steps = data.steps || [];
+    if (steps.length > 0) {
+      document.getElementById('rc-3').innerHTML = steps.map((step, i) => `
+        <div class="step-item">
+          <div class="step-num">${i + 1}</div>
+          <div class="step-text">${sanitizeHTML(step)}</div>
+        </div>
+      `).join('');
+    } else {
+      document.getElementById('rc-3').innerHTML = sanitizeHTML(data.stepsText || '');
+    }
+
+    // Section 4 – Beispiel
+    document.getElementById('rc-4').innerHTML = sanitizeHTML(data.example || '');
+
+    // Section 5 – Denkfrage
+    document.getElementById('rc-5-text').textContent = data.denkfrage || '';
+
+    // Show result section
+    const resultSection = document.getElementById('result-section');
+    resultSection.classList.add('visible');
+    setTimeout(() => resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+  }
+
+  // ============================================================
+  // RESET
+  // ============================================================
+  function resetAll() {
+    imageBase64 = null;
+    fileInput.value = '';
+    document.getElementById('preview-section').classList.remove('visible');
+    document.getElementById('preview-img').src = '';
+    document.getElementById('preview-name').textContent = '';
+    document.getElementById('consent-check').checked = false;
+    document.getElementById('result-section').classList.remove('visible');
+    hideErrors();
+    updateAnalyseButton();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ============================================================
+  // UI HELPERS
+  // ============================================================
+  function showLoader(visible) {
+    document.getElementById('loader').classList.toggle('visible', visible);
+    document.getElementById('btn-analyse').disabled = visible;
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error-msg');
+    document.getElementById('error-text').textContent = msg;
+    el.classList.remove('hidden');
+  }
+
+  function showConsentError() {
+    document.getElementById('error-consent').classList.remove('hidden');
+  }
+
+  function hideErrors() {
+    document.getElementById('error-msg').classList.add('hidden');
+    document.getElementById('error-consent').classList.add('hidden');
+  }
+
+  /**
+   * Basic HTML sanitizer – escapes user-controlled content
+   * and re-allows safe tags from server response.
+   * In production, use a dedicated library like DOMPurify.
+   */
+  function sanitizeHTML(str) {
+    if (!str) return '';
+    // Allow only safe tags from the trusted API response
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      // Re-enable bold and paragraph from API
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n/g, '<br/>');
+  }
+
+  // ============================================================
+  // MODAL HELPERS
+  // ============================================================
+  function openModal(id) {
+    document.getElementById(id).classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList
